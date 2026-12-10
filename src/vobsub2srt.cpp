@@ -208,7 +208,7 @@ int main(int argc, char **argv) {
     for(size_t i = 0; i < avfctx->nb_streams; ++i) {
       if (avfctx->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE && avfctx->streams[i]->codecpar->codec_id == 94208) {
         std::string id = get_id(avfctx, static_cast<unsigned>(i));
-        std::cerr << i << ": " << (id.empty() ? "Unknown id. Try setting the --index argument to what this looks like it should be\n"
+        std::cerr << "Index " << i << ": " << (id.empty() ? "Unknown id. Try setting the --index argument to what this looks like it should be\n"
 				   "and specify a Tesseract language code with --tesseract-lang <langcode>.\n"
 				   "This is not guaranteed to work, but you could try remultiplexing the file to fix it.\n" : id.c_str()) << '\n';
       }
