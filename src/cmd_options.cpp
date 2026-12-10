@@ -19,7 +19,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "cmd_options.h++"
+#include "cmd_options.hpp"
 #include <iostream>
 #include <iomanip>
 #include <cstring>

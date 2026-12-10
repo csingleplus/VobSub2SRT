@@ -40,10 +40,10 @@
 #include <vector>
 
 // VobSub2SRT internals
-#include "langcodes.h++" // conversion of ISO639-1 and 639-2 to ISO639-3 language codes for Tesseract
-#include "cmd_options.h++" // option parsing
+#include "langcodes.hpp" // conversion of ISO639-1 and 639-2 to ISO639-3 language codes for Tesseract
+#include "cmd_options.hpp" // option parsing
 #include "time.hpp" // conversion of PTS values to HH/MM/SS/MS
-#include "version.h++" // version information for libav* and Tesseract
+#include "version.hpp" // version information for libav* and Tesseract
 #include "codec.hpp" // subtitle decoder logic
 #include "filter_ocr.hpp" // image filtering + OCR step
 
