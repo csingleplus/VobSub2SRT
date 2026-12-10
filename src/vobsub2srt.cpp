@@ -34,7 +34,6 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -83,34 +82,6 @@ static bool confirm_overwrite(const std::string& path, bool force = false,
   }
 
   return true;
-}
-
-/** Check if a language code is a placeholder/special ISO-639-3 code that has no
-  * meaningful Tesseract counterpart (ambiguous/misc languages, or qaa-qtz range).
-  */
-static bool is_placeholder_lang(std::string const &lang) {
-  return lang == "und" || lang == "unk" || lang == "mul" || lang == "mis" || lang == "zxx" ||
-    (lang.length() == 3 && lang[0] == 'q' && lang[1] >= 'a' && lang[1] <= 't'); // qaa-qtz
-}
-
-/** Map a stream language tag to a Tesseract language code.
-  * Returns nullopt for placeholders ("und" etc.) and unknown 2-letter codes.
-  */
-static std::optional<std::string> tess_lang_from_tag(std::string const &tag,
-                                                     bool &placeholder)
-{
-  if(is_placeholder_lang(tag)) {
-    placeholder = true;
-    return std::nullopt;
-  }
-  if(tag.length() == 3) {
-    // May be ISO 639-2/B ("fre") rather than ISO 639-3 ("fra").
-    char const *const l = iso639_2_to_639_3(tag.c_str());
-    return l ? std::string(l) : tag;
-  }
-  if(char const *const l = iso639_1_to_639_3(tag.c_str()))
-    return std::string(l);
-  return std::nullopt;
 }
 
 int main(int argc, char **argv) {
@@ -204,15 +175,7 @@ int main(int argc, char **argv) {
 
   // List languages and exit
   if(list_languages) {
-    std::cout << "Languages:\n";
-    for(size_t i = 0; i < avfctx->nb_streams; ++i) {
-      if (avfctx->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE && avfctx->streams[i]->codecpar->codec_id == 94208) {
-        std::string id = get_id(avfctx, static_cast<unsigned>(i));
-        std::cerr << "Index " << i << ": " << (id.empty() ? "Unknown id. Try setting the --index argument to what this looks like it should be\n"
-				   "and specify a Tesseract language code with --tesseract-lang <langcode>.\n"
-				   "This is not guaranteed to work, but you could try remultiplexing the file to fix it.\n" : id.c_str()) << '\n';
-      }
-    }
+    list_streams(avfctx);
     dec_close(avfctx);
     return 0;
   }
