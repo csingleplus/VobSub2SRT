@@ -66,8 +66,7 @@ static bool confirm_overwrite(const std::string& path, bool force = false,
   bool exists = std::filesystem::exists(path, ec);
   if (ec) {
     /* If the file isn't readable, stop and show the system error. */
-    std::cerr << "Could not open '" << path << "': "
-              << ec.message() << "\n";
+    std::cerr << "Could not open '" << path << "': " << ec.message() << "\n";
     if (had_error) *had_error = true;
     return false;
   }
@@ -77,7 +76,6 @@ static bool confirm_overwrite(const std::string& path, bool force = false,
   std::cout << path << " already exists. Overwrite? [y/N]: ";
   std::string yn;
   if (!std::getline(std::cin, yn) || yn.empty() || (yn[0] != 'y' && yn[0] != 'Y')) {
-    std::cerr << "Refusing to overwrite existing file.\n";
     return false;
   }
 
@@ -230,6 +228,8 @@ int main(int argc, char **argv) {
   // Notify if IFO palette is used
   if (!ifo_file.empty()) {
     std::cerr << "Using IFO file for palette: " << ifo_file << "\n";
+  } else if (dvd) {
+    std::cerr << "Using palette from DVD.\n";
   }
 
   // Open the subtitle decoder (implemented in codec.cpp)
@@ -240,26 +240,12 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  // Init Tesseract
-  tesseract::TessBaseAPI tess_api;
-  const char* tess_data_path = tess_user_dir.empty() ? nullptr : tess_user_dir.c_str();
-  if(tess_api.Init(tess_data_path, tess_lang, tesseract::OEM_LSTM_ONLY) == -1) {
-    std::cerr << "Failed to initialize Tesseract OCR.\n";
+  // Init Tesseract (configured in filter_ocr.cpp; destructor ends the OCR engine)
+  auto tess_api = init_tesseract(tess_lang, tess_user_dir, blacklist);
+  if (!tess_api) {
     avcodec_free_context(&spu);
     dec_close(avfctx);
     return 1;
-  }
-
-  // Set page segmentation mode to PSM_SINGLE_BLOCK (6)
-  tess_api.SetPageSegMode(tesseract::PSM_SINGLE_BLOCK);
-
-  std::string tessdata_path = tess_api.GetDatapath(); // just a test at the moment.
-
-  // Set blacklist if not empty, otherwise strip the most common OCR failures                                                   
-  if(!blacklist.empty()) {
-    tess_api.SetVariable("tessedit_char_blacklist", blacklist.c_str());
-  } else if (blacklist.empty()) {
-    tess_api.SetVariable("tessedit_char_blacklist", "\\/|");
   }
 
   // Open srt output file - strip only the last extension (container format)
@@ -314,7 +300,7 @@ int main(int argc, char **argv) {
     /* If no error state but the user answered other than Y/y to overwrite,
        say so and quit. */
     if (!had_error) {
-      std::cerr << "Nothing to write (SRT and image outputs were skipped). Exiting.\n";
+      std::cerr << "Aborting.\n";
     }
     return 1;
   }
@@ -338,7 +324,7 @@ int main(int argc, char **argv) {
   /* Could take a minute, especially for subtitles in containers and DVDs. Try not to appear hung. */
   std::cerr << "Please wait. Filtering and recognizing text...\n";
   std::vector<sub_text_t> conv_subs = process_subtitles(avfctx, subtitle_stream_index,
-							spu, stream, tess_api, y_threshold,
+							spu, stream, *tess_api, y_threshold,
 							dump_format, subname, tess_lang, show, verbose, no_regex);
 
   // Write the file, fixing end_pts where needed
@@ -368,11 +354,19 @@ int main(int argc, char **argv) {
     }
   }
 
-  // Free Tesseract, avcodec and avformat's memory
-  tess_api.End();
+  // Free avcodec and avformat's memory (tess_api ends via RAII when it goes out of scope)
   avcodec_free_context(&spu);
   dec_close(avfctx);
 
+
+  // Warn if a placeholder language code was used, and instruct the user
+  if(placeholder_lang_used) {
+    std::cerr << "\nWARNING: The subtitle track had a placeholder/unknown language code.\n"
+              << "If the OCR results look wrong, please specify the correct language with --tesseract-lang\n"
+              << "See --help for more information.\n";
+  }
+
+  // Display elapsed time and files written
   auto time_f = std::chrono::steady_clock::now();
   std::chrono::duration<double> elapsed = time_f - time_s;
   if (dump_pngfiles && dump_format == DumpFormat::PNG && write_srt) {
@@ -387,13 +381,6 @@ int main(int argc, char **argv) {
     std::cerr << "Wrote subtitles to '" << srt_filename << "', " << elapsed.count() << " seconds elapsed.\n";
   } else {
     std::cerr << "Skipped subtitles (existing file). " << elapsed.count() << " seconds elapsed.\n";
-  }
-
-  // Warn if a placeholder language code was used, and instruct the user
-  if(placeholder_lang_used) {
-    std::cerr << "\nWARNING: The subtitle track had a placeholder/unknown language code.\n"
-              << "If the OCR results look wrong, please specify the correct language with --tesseract-lang\n"
-              << "See --help for more information.\n";
   }
 
   return 0;

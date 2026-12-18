@@ -73,6 +73,14 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess,
 int check_required_filters();
 
 /**
+ * Initialize and configure Tesseract.
+ * Returns nullptr if initialization fails.
+ */
+std::unique_ptr<tesseract::TessBaseAPI> init_tesseract(const char* lang,
+						       const std::string& data_dir = "",
+						       const std::string& blacklist = "");
+
+/**
  * Read every subtitle packet from the container, decode it, derive its timing,
  * and OCR with optional image dumping. Returns the decoded subtitles in
  * order.

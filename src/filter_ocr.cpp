@@ -131,6 +131,30 @@ int check_required_filters() {
   return 0;
 }
 
+/** Initialize and configure Tesseract. Returns nullptr on failure. */
+std::unique_ptr<tesseract::TessBaseAPI> init_tesseract(const char* lang,
+						       const std::string& data_dir,
+						       const std::string& blacklist) {
+  auto tess_api = std::make_unique<tesseract::TessBaseAPI>();
+  const char* tess_data_path = data_dir.empty() ? nullptr : data_dir.c_str();
+  if(tess_api->Init(tess_data_path, lang, tesseract::OEM_LSTM_ONLY) == -1) {
+    std::cerr << "Failed to initialize Tesseract OCR.\n";
+    return nullptr;
+  }
+
+  // Set page segmentation mode to PSM_SINGLE_BLOCK (6)
+  tess_api->SetPageSegMode(tesseract::PSM_SINGLE_BLOCK);
+
+  // Use the user-supplied blacklist if given, otherwise strip the most common OCR failures.
+  if(!blacklist.empty()) {
+    tess_api->SetVariable("tessedit_char_blacklist", blacklist.c_str());
+  } else {
+    tess_api->SetVariable("tessedit_char_blacklist", "\\/|");
+  }
+
+  return tess_api;
+}
+
 std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int y_threshold,
 			 DumpFormat dump_format, const std::string* filename_base, unsigned* counter_ptr,
 			 const char* file_lang, bool verbose, bool no_regex) {
@@ -140,7 +164,7 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int
   const AVFilter* buffer     = avfilter_get_by_name("buffer");
   const AVFilter* bufsink    = avfilter_get_by_name("buffersink");
   const AVFilter* pad_flt    = avfilter_get_by_name("pad");
-  const AVFilter* super2xsai = avfilter_get_by_name("super2xsai");
+  const AVFilter* super2xsai = avfilter_get_by_name("super2xsai"); //TODO try xBR, others
 
   /**
     * Loop through subpictures until we reach the end
@@ -209,7 +233,8 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int
                 << " emph2=" << hist[3] << '\n';
 
       /* Leftmost column (from the left edge) that contains an opaque pixel.
-         0 = content touches the left edge (e.g. not enough margin for Tesseract to reliably see the first letter).
+         0 = content touches the left edge (e.g. not enough margin for Tesseract
+	 to reliably see the first letter).
          large = a gap exists (geometry/decode suspect). */
       int leftmost_opaque_col = -1;
       if (has_palette) {
@@ -229,10 +254,14 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int
        DVD subpicture palettes have four entries: 0=background, 1=pattern
        (main text), 2/3=emphasis. Instead of guessing a per-title luma
        threshold, classify each palette entry as text or background:
-       - transparent entries (alpha == 0) are always background;
-       - index 0 is the background by DVD convention (unless another
-         opaque index is overwhelmingly more frequent, >5x);
-       - the remaining opaque entries are text/emphasis.
+       - transparent entries (alpha 0) are always background
+       - if index 0 is opaque and actually used, it is the background by
+         DVD convention (boxed subtitles, or styling where a shadow was
+	 stored in slot 0 instead of being made transparent)
+	 otherwise (no bbox, light text on transparent background) the
+         darkest used opaque index is the shadow/outline and becomes the
+         background; if only one index carries pixels it is the text
+       - the remaining used opaque entries are text/emphasis.
        This inverts both light-text-on-dark and dark-text-on-light
        subtitles to black-text-on-white automatically. */
 
@@ -252,18 +281,28 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int
           if (idx < 4 && palette[idx * 4 + 3] > 0) count[idx]++;
         }
       }
-      /* Prefer index 0 as background (standard DVD subpicture convention).
-         Only override if another opaque index is overwhelmingly more
-         frequent (>5x), which guards against dense text dominating a small
-         background box and flipping the polarity. */
-
       int bg_idx = 0;
-      for (int i = 1; i < 4; ++i) {
-        if (count[i] > 5 * count[0]) { bg_idx = i; break; }
+      const bool idx0_used = (palette[0 * 4 + 3] > 0) && (count[0] > 0);
+      if (!idx0_used) {
+        unsigned long used = 0;
+        int darkest = -1;
+        for (int i = 1; i < 4; ++i) {
+          if (palette[i * 4 + 3] == 0 || count[i] == 0) continue;
+          ++used;
+          if (darkest == -1 || palette_luma[i] < palette_luma[darkest])
+            darkest = i;
+        }
+        if (used > 1) bg_idx = darkest;
       }
       for (int i = 0; i < 4; ++i) {
         if (i != bg_idx && palette[i * 4 + 3] > 0 && count[i] > 0)
           idx_is_text[i] = true;
+      }
+      if (verbose) {
+        std::cerr << "[DEBUG] background index=" << bg_idx;
+        for (int i = 1; i < 4; ++i)
+          if (idx_is_text[i]) std::cerr << " text[" << i << "]";
+        std::cerr << '\n';
       }
       /* Safety net: if nothing was classified as text, fall back to the
          standard convention (index 0 background, indices 1..3 text). */
