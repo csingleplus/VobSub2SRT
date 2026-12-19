@@ -14,6 +14,7 @@ See below, or check Tesseract's GitHub above to download more accurate Tesseract
 ## Recent Updates
 
 ### December 2026
+- It's nearly 2AM, and I've done something horribly wrong with the code/repo. I will get to this ASAP in the morning.
 - Short names added to most flags/arguments (e.g. -b, -d, -f, etc). Check `vobsub2srt --help`, or with `-h`.
 - Bash completions fixed and updated.
 - Adjustable probesize for DVDs that may have subtitles that start late, using the `--probesize <megabytes>` or `-p` argument.
