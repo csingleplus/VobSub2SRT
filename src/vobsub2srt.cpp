@@ -150,11 +150,9 @@ int main(int argc, char **argv) {
 
   /* Verify required libavfilter filters exist before doing any work.
      These are built-in filters, so this should never fail on a standard build. */
-  if (check_required_filters() != 0) {
-    return 1;
-  }
+  if (check_required_filters() != 0) return 1;
 
-  // Display version and environment information
+  // Display version and environment information, then exit
   if (version) {
     if (verbose)
       return version_info(tess_user_dir);

@@ -116,9 +116,7 @@ AVFormatContext* open_subtitles(const std::string& subname, const std::string& i
   AVFormatContext* avfctx = dec_open(subname.c_str(), ifo_file.empty() ? nullptr : ifo_file.c_str(),
                                      subtitle_stream_index, dvd, dvdtitle, probe_mb);
   if (!avfctx || subtitle_stream_index < 0) {
-    if (avfctx) {
-      dec_close(avfctx);
-    }
+    if (avfctx) dec_close(avfctx);
     return nullptr;
   }
 

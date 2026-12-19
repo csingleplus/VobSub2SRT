@@ -176,7 +176,7 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int
     if (rect->w < min_width || rect->h < min_height) continue;
 
     /**
-     * Convert to grayscale image for OCR
+     * Get image dimensions and check for palette data
      */
     auto image = std::make_unique<unsigned char[]>(rect->w * rect->h);
     bool has_palette = (rect->data[1] != nullptr);
@@ -207,7 +207,7 @@ std::string get_sub_text(AVSubtitle* subtitle, tesseract::TessBaseAPI& tess, int
         }
       }
     } else {
-      // Fallback: all zeros (black)
+      // Fallback: all zeros (white)
       palette_luma.fill(0);
     }
 

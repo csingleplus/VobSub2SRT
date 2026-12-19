@@ -23,7 +23,7 @@
 
 #include <string>
 
-#define _VOBSUB2SRT_VERSION_ "2.0.0-rc7"
+#define _VOBSUB2SRT_VERSION_ "2.0.0-almost"
 
 // Display Tesseract/FFmpeg version info and relevant environment status.
 // tess_user_dir is the value of --tesseract-data (empty if unset).
