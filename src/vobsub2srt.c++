@@ -27,6 +27,7 @@ extern "C" {
 
 // Tesseract OCR
 #include "tesseract/baseapi.h"
+#include "tesseract/version.h"
 
 #include <iostream>
 #include <string>
@@ -43,31 +44,31 @@ typedef void* spu_t;
 
 // helper struct for caching and fixing end_pts in some cases
 struct sub_text_t {
-  sub_text_t(long start_pts, long end_pts, char const *text)
+  sub_text_t(uint32_t start_pts, uint32_t end_pts, char const *text)
     : start_pts(start_pts), end_pts(end_pts), text(text)
   { }
-  long start_pts, end_pts;
+  uint32_t start_pts, end_pts;
   char const *text;
 };
 
 /** Converts time stamp in pts format to a string containing the time stamp for the srt format
  *
  * pts (presentation time stamp) is given with a 90kHz resolution (1/90 ms).
- * srt expects a time stamp as  HH:MM:SS:MSS.
+ * srt expects a time stamp as  HH:MM:SS:MS.
  */
 //TODO: clamp snprintf to 99h to avoid overflow from a inconsistent/malformed PTS
 std::string pts2srt(unsigned pts) {
-  long ms = pts/90lu;
-  unsigned const h = ms / (3600 * 1000);
+  uint32_t ms = pts/90u;
+  uint32_t const h = ms / (3600 * 1000);
   ms -= h * 3600 * 1000;
-  unsigned const m = ms / (60 * 1000);
+  uint32_t const m = ms / (60 * 1000);
   ms -= m * 60 * 1000;
   unsigned const s = ms / 1000;
   ms %= 1000;
 
   enum { length = sizeof("HH:MM:SS,MSS") };
   char buf[length];
-  snprintf(buf, length, "%02u:%02u:%02u,%03lu", h, m, s, ms);
+  snprintf(buf, length, "%02u:%02u:%02u,%03u", h, m, s, ms);
   return std::string(buf);
 }
 
@@ -91,11 +92,6 @@ void dump_pgm(std::string const &filename, unsigned counter, unsigned width, uns
 using namespace tesseract;
 #endif
 
-#define TESSERACT_DEFAULT_PATH "<builtin default>"
-#ifndef TESSERACT_DATA_PATH
-#define TESSERACT_DATA_PATH TESSERACT_DEFAULT_PATH
-#endif
-
 int main(int argc, char **argv) {
   bool dump_images = false;
   bool verb = false;
@@ -105,7 +101,7 @@ int main(int argc, char **argv) {
   std::string lang;
   std::string tess_lang_user;
   std::string blacklist;
-  std::string tesseract_data_path = TESSERACT_DATA_PATH;
+  std::string tesseract_data_path;
   int index = -1;
   int y_threshold = 0;
   int min_width = 9;
@@ -124,7 +120,7 @@ int main(int argc, char **argv) {
       add_option("langlist", list_languages, "list languages and exit").
       add_option("index", index, "subtitle index", 'i').
       add_option("tesseract-lang", tess_lang_user, "set tesseract language (Default: auto detect)").
-      add_option("tesseract-data", tesseract_data_path, "path to tesseract data (Default: " TESSERACT_DATA_PATH ")").
+      add_option("tesseract-data", tesseract_data_path, "path to tesseract data (Default: TESSDATA_PREFIX env variable or default installed tessdata directory)").
       add_option("blacklist", blacklist, "Character blacklist to improve the OCR (e.g. \"|\\/`_~<>\")").
       add_option("y-threshold", y_threshold, "Y (luminance) threshold below which colors treated as black (Default: 0)").
       add_option("min-width", min_width, "Minimum width in pixels to consider a subpicture for OCR (Default: 9)").
@@ -205,8 +201,8 @@ int main(int argc, char **argv) {
   }
 
   // Init Tesseract
-  char const *tess_path = NULL;
-  if (tesseract_data_path != TESSERACT_DEFAULT_PATH)
+  char const *tess_path = getenv("TESSDATA_PREFIX");
+  if (tesseract_data_path != "")
     tess_path = tesseract_data_path.c_str();
 
 #ifdef CONFIG_TESSERACT_NAMESPACE
@@ -257,7 +253,7 @@ int main(int argc, char **argv) {
       }
       last_start_pts = start_pts;
 
-      if(width < (unsigned int)min_width || height < (unsigned int)min_height) {
+      if(width < (uint32_t)min_width || height < (uint32_t)min_height) {
         cerr << "WARNING: Image too small " << sub_counter << ", size: " << image_size << " bytes, "
              << width << "x" << height << " pixels, expected at least " << min_width << "x" << min_height << "\n";
         continue;
@@ -300,9 +296,9 @@ int main(int argc, char **argv) {
     }
   }
 
-  // write the file, fixing end_pts when needed
+  // write the file, fixing end_pts when needed (unsure about UINT32_MAX. will investigate further.)
   for(unsigned i = 0; i < conv_subs.size(); ++i) {
-    if(conv_subs[i].end_pts == INT64_MIN && i+1 < conv_subs.size())
+    if(conv_subs[i].end_pts == UINT32_MAX && i+1 < conv_subs.size())
       conv_subs[i].end_pts = conv_subs[i+1].start_pts;
 
     fprintf(srtout, "%u\n%s --> %s\n%s\n\n", i+1, pts2srt(conv_subs[i].start_pts).c_str(),
@@ -312,13 +308,15 @@ int main(int argc, char **argv) {
     conv_subs[i].text = 0x0;
   }
 
+  if (tess_path == NULL) tess_path = "default tessdata directory.";
+  string tessver = TESSERACT_VERSION_STR;
 #ifdef CONFIG_TESSERACT_NAMESPACE
   tess_base_api.End();
 #else
   TessBaseAPI::End();
 #endif
   fclose(srtout);
-  cout << "Wrote Subtitles to '" << srt_filename << "'\n";
+  cout << "Wrote Subtitles to '" << srt_filename << " using Tesseract " << tessver << " with trained data located at: " << tess_path << '\n';
   vobsub_close(vob);
   spudec_free(spu);
 }
