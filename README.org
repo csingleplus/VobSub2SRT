@@ -19,14 +19,15 @@ mistakes in the =.srt= files with a text editor or a subtitle editor.
 - Debian GNU/Linux 6.0.10 "Squeeze"
 - Fedora 33
 
-See master branch for:
+See [[https://github.com/csingleplus/VobSub2SRT][csingleplus]]'s master branch for:
 - Arch Linux
 - Debian 9-14
 - Fedora 34-44+Rawhide
+- More features and bugfixes
 
 
 * Building
-You will need Tesseract, CMake 2.6.0+ and GCC 4.3+ to build it, as well as a few imaging libraries.
+You will need Tesseract, CMake 3.10+ and GCC 4.3+ to build it, as well as a few imaging libraries.
 On a Debian-based system you can install the dependencies with:
 
 #+BEGIN_EXAMPLE
@@ -59,7 +60,7 @@ static library files for tesseract, libtill, libavutils, and for their
 dependencies as well.  On Ubuntu 12.04 the static libraries are only included in
 the dev packages! You may also need the Gold linker.
 
-For Debian you may need the following extra packages:
+For older versions of Debian you may need the following extra packages:
 
 #+BEGIN_EXAMPLE
   sudo apt-get install libpng-dev libwebp-dev libgif-dev zlib1g-dev libjpeg-dev binutils-gold
@@ -71,7 +72,8 @@ running =ldd /usr/lib/liblept.so= (or whatever the path to leptonica is on your
 system). Add those dependencies to =CMakeModules/FindTesseract.cmake=.
 
 ** Ubuntu PPA and .deb packages
-*NOTE: This PPA has not been updated since 2013. Please build from source.*
+*NOTE: This PPA has not been updated since 2013. Please build from source and
+make your own .deb*
 
 I have created a [[https://launchpad.net/~ruediger-c-plusplus/+archive/vobsub2srt][PPA (Personal Package Archive)]] to make installation on
 Ubuntu easy.  Simply add the PPA to your apt-get sources and run an update and
@@ -140,7 +142,7 @@ If a subtitle file contains more than one language you can use the =--lang=
 parameter to set the correct language (Use =--langlist= to find out about the
 languages in the file).  For some languages you might need to set the tesseract
 language yourself (e.g., chi_tra/chi_sim for traditional or simplified chinese
-characters).  You can use =--tesseract-lang= to do this.  In most cases this
+characters).  You can use =--tesseract-lang= to do this. In most cases this
 should however be autodetected.
 
 If you want to dump the subtitles as images (e.g. to check for correct ocr) you
@@ -153,16 +155,19 @@ vobsub2srt.
 Please submit bug reports or feature requests to the
 [[https://github.com/ruediger/VobSub2SRT/issues][issue tracker on GitHub]].  If you do not have a GitHub account and feel
 uncomfortable creating one then feel free to send an e-mail to
-<ruediger@c-plusplus.de> instead.
+<ruediger@c-plusplus.de> or <chris.ogloff@gmail.com> instead.
 
-This fork is currently maintained at [[https://github.com/csingleplus/]],
-however this branch exists purely for compatibility with older systems.
+This program is currently maintained at [[https://github.com/csingleplus/VobSub2SRT]],
 
 If you have problems with a specific subtitle file then please check if
-it works in mplayer or mpv first.
+it works in VLC (use "Add Subtitle File..." under the "Subtitles" menu with your
+.idx/sub), or with mpv (using =--sub-file=<Filename.idx>=) first.
 
-For bug reports please run =vobsub2srt= with the =--verbose= option and copy
-and paste the first ~50 lines to the bug report.
+For bug reports please run =vobsub2srt --verbose <Filename> 2>&1= and copy and paste
+the first ~25 lines where the error shows up to the bug report. In the case of a
+crash, please run =gdb --args <location of vobsub2srt binary> <Filename>= and
+type "start", then "continue". When it crashes, copy and paste the GDB output to
+your report and include the git commit hash of VobSub2SRT that you're running.
 
 * Contributors
 Most code is from the MPlayer project.
