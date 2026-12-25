@@ -63,8 +63,8 @@ struct sub_text_t {
  * srt expects a time stamp as  HH:MM:SS:MS.
  */
 //TODO: clamp snprintf to 99h to avoid overflow from a inconsistent/malformed PTS
-std::string pts2srt(uint32_t pts) {
-  unsigned ms = pts/90u;
+std::string pts2srt(uint64_t pts) {
+  uint64_t ms = pts/90u;
   unsigned const h = ms / (3600 * 1000);
   ms -= h * 3600 * 1000;
   unsigned const m = ms / (60 * 1000);
@@ -74,7 +74,7 @@ std::string pts2srt(uint32_t pts) {
 
   enum { length = sizeof("HH:MM:SS,MSS") };
   char buf[32];
-  snprintf(buf, length, "%02u:%02u:%02u,%03u", h, m, s, ms);
+  snprintf(buf, length, "%02d:%02d:%02d,%03ld", h, m, s, ms);
   return std::string(buf);
 }
 
@@ -250,8 +250,9 @@ int main(int argc, char **argv) {
     } else {
       TessBaseAPI::SetVariable("tessedit_char_blacklist", "|");
     }
-    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0"); // SIGABRT unless these two are on for Tesseract 2, except sometimes.
+    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0"); // SIGABRT unless these three are on for Tesseract 2.
     TessBaseAPI::SetVariable("tessedit_flip_0O", "0");
+    TessBaseAPI::SetVariable("unlv_tilde_crunching", "0");
 #endif
 
   // Open srt output file
@@ -266,7 +267,7 @@ int main(int argc, char **argv) {
   void *packet;
   int timestamp; // pts100
   int len;
-  int64_t last_start_pts = 0;
+  int last_start_pts = 0;
   unsigned sub_counter = 1;
   vector<sub_text_t> conv_subs;
   conv_subs.reserve(200); // TODO better estimate (text could be truncated if this buffer is too small)
@@ -329,9 +330,14 @@ int main(int argc, char **argv) {
       conv_subs.push_back(sub_text_t(start_pts, end_pts, text));
       if (verbose && vverb) {
       cerr << "DEBUG: bbox:\nstart_col: " << start_col << ", start_row: " << start_row
-	   << "\nend_col: " << (start_col + width - 1) << ", end_row: " << (start_row + height - 1) << '\n';
+	   << "\tend_col: " << (start_col + width - 1) << ", end_row: " << (start_row + height - 1) << '\n';
       }
       ++sub_counter;
+#ifdef _OLD_API_
+      TessBaseAPI::Clear(); // may help with Tesseract leftovers
+#else
+      tess_base_api.Clear();
+#endif
     }
   }
 
@@ -344,7 +350,7 @@ int main(int argc, char **argv) {
             pts2srt(conv_subs[i].end_pts).c_str(), conv_subs[i].text);
 
    delete[]conv_subs[i].text;
-   // testing without this.    conv_subs[i].text = 0x0;
+   // conv_subs[i].text = 0x0; (without appears to speed things up, actually.)
   }
 
   string tessver = "?";
@@ -361,11 +367,11 @@ int main(int argc, char **argv) {
     fclose(srtout);
 
 #ifndef _OLD_API_
-    cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with trained data located at: " << tess_path << endl;
+    cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with data located at: " << tess_path << endl;
 #else
     if (tess_path == NULL)
       tess_path = "unknown. Tesseract 2 has no internal version information in its API.\n";
-    cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with trained data located at: " << tess_path << endl;
+    cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with data located at: " << tess_path << endl;
 #endif
 #ifndef _OLD_API_
     tess_base_api.End();
@@ -373,7 +379,7 @@ int main(int argc, char **argv) {
     TessBaseAPI::End();
 #endif
   } else {
-    cerr << "Failed to write SRT.\n";
+    cerr << "Failed to write SRT: '" << srt_filename << "'\n";
   }
   cout << "Done.\n";
   if (vob != NULL) vobsub_close(vob);
