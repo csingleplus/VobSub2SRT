@@ -251,6 +251,7 @@ int main(int argc, char **argv) {
       TessBaseAPI::SetVariable("tessedit_char_blacklist", "|");
     }
     TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0"); // SIGABRT unless these three are on for Tesseract 2.
+								// Still happens on Debian 5 (Tesseract 2.03 with a segfault).
     TessBaseAPI::SetVariable("tessedit_flip_0O", "0");
     TessBaseAPI::SetVariable("unlv_tilde_crunching", "0");
 #endif
@@ -333,11 +334,6 @@ int main(int argc, char **argv) {
 	   << "\tend_col: " << (start_col + width - 1) << ", end_row: " << (start_row + height - 1) << '\n';
       }
       ++sub_counter;
-#ifdef _OLD_API_
-      TessBaseAPI::Clear(); // may help with Tesseract leftovers
-#else
-      tess_base_api.Clear();
-#endif
     }
   }
 
