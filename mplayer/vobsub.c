@@ -990,7 +990,7 @@ void *vobsub_open(const char *const name, const char *const ifo,
             } else {
                 while (vobsub_parse_one_line(vob, fd, &extradata, &extradata_len) >= 0)
                     /* NOOP */ ;
-		//                rar_close(fd);
+                rar_close(fd);
             }
             if (spu)
                 *spu = spudec_new_scaled(vob->palette, vob->orig_frame_width, vob->orig_frame_height, extradata, extradata_len, y_threshold);
