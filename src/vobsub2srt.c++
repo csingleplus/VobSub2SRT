@@ -248,7 +248,7 @@ int main(int argc, char **argv) {
     if(!blacklist.empty()) {
       TessBaseAPI::SetVariable("tessedit_char_blacklist", blacklist.c_str());
     } else {
-      TessBaseAPI::SetVariable("tessedit_char_blacklist", "\\|");
+      TessBaseAPI::SetVariable("tessedit_char_blacklist", "|");
     }
     TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0");
     TessBaseAPI::SetVariable("tessedit_flip_0O", "0");
