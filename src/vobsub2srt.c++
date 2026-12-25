@@ -241,7 +241,7 @@ int main(int argc, char **argv) {
   if(!blacklist.empty()) {
     tess_base_api.SetVariable("tessedit_char_blacklist", blacklist.c_str());
   } else {
-    tess_base_api.SetVariable("tessedit_char_blacklist", "|");
+    tess_base_api.SetVariable("tessedit_char_blacklist", "|"); // pipes don't belong in stdout nor is it a letter
   }
 #else
   TessBaseAPI::SimpleInit(tess_path, tess_lang, false); // evil workaround for old systems, only fires on __cplusplus < 201103L
@@ -250,7 +250,7 @@ int main(int argc, char **argv) {
     } else {
       TessBaseAPI::SetVariable("tessedit_char_blacklist", "|");
     }
-    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0");
+    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0"); // SIGABRT unless these two are on for Tesseract 2, except sometimes.
     TessBaseAPI::SetVariable("tessedit_flip_0O", "0");
 #endif
 
