@@ -6,3 +6,8 @@ test/
 /version
 /TAGS
 *DS_Store
+*.log
+*.srt
+*.sub
+*.idx
+*.ifo

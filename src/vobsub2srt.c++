@@ -27,12 +27,18 @@ extern "C" {
 
 // Tesseract OCR
 #include "tesseract/baseapi.h"
+#if __cplusplus >= 201103L
 #include "tesseract/version.h"
+#else
+#define _OLD_API_
+#endif
 
 #include <iostream>
-#include <string>
+#include <cstring>
 #include <cstdio>
+#include <cstdlib>
 #include <climits> //for UINT_MAX
+#include <stdint.h>
 #include <vector>
 using namespace std;
 
@@ -44,7 +50,7 @@ typedef void* spu_t;
 
 // helper struct for caching and fixing end_pts in some cases
 struct sub_text_t {
-  sub_text_t(uint32_t start_pts, uint32_t end_pts, char const *text)
+  sub_text_t(unsigned start_pts, unsigned end_pts, char const *text)
     : start_pts(start_pts), end_pts(end_pts), text(text)
   { }
   uint32_t start_pts, end_pts;
@@ -57,17 +63,17 @@ struct sub_text_t {
  * srt expects a time stamp as  HH:MM:SS:MS.
  */
 //TODO: clamp snprintf to 99h to avoid overflow from a inconsistent/malformed PTS
-std::string pts2srt(unsigned pts) {
-  uint32_t ms = pts/90u;
-  uint32_t const h = ms / (3600 * 1000);
+std::string pts2srt(uint32_t pts) {
+  unsigned ms = pts/90u;
+  unsigned const h = ms / (3600 * 1000);
   ms -= h * 3600 * 1000;
-  uint32_t const m = ms / (60 * 1000);
+  unsigned const m = ms / (60 * 1000);
   ms -= m * 60 * 1000;
   unsigned const s = ms / 1000;
   ms %= 1000;
 
   enum { length = sizeof("HH:MM:SS,MSS") };
-  char buf[length];
+  char buf[32];
   snprintf(buf, length, "%02u:%02u:%02u,%03u", h, m, s, ms);
   return std::string(buf);
 }
@@ -88,13 +94,16 @@ void dump_pgm(std::string const &filename, unsigned counter, unsigned width, uns
   }
 }
 
-#ifdef CONFIG_TESSERACT_NAMESPACE
+#ifndef _OLD_API_
 using namespace tesseract;
+TessBaseAPI tess_base_api;
 #endif
+
 
 int main(int argc, char **argv) {
   bool dump_images = false;
   bool verb = false;
+  bool vverb = false;
   bool list_languages = false;
   std::string ifo_file;
   std::string subname;
@@ -104,8 +113,8 @@ int main(int argc, char **argv) {
   std::string tesseract_data_path;
   int index = -1;
   int y_threshold = 0;
-  int min_width = 9;
-  int min_height = 1;
+  int min_width = 8;
+  int min_height = 8;
 
   {
     /************************************************************************************
@@ -114,8 +123,9 @@ int main(int argc, char **argv) {
     cmd_options opts;
     opts.
       add_option("dump-images", dump_images, "dump subtitles as image files (<subname>-<number>.pgm).").
-      add_option("verbose", verb, "extra verbosity").
+      add_option("verbose", verb, "shows the subtitle text as it's decoded.", 'v').
       add_option("ifo", ifo_file, "name of the ifo file. default: tries to open <subname>.ifo. ifo file is optional!").
+      add_option("vverbose", vverb, "extra SPUdec debug information.", 'd').
       add_option("lang", lang, "language to select", 'l').
       add_option("langlist", list_languages, "list languages and exit").
       add_option("index", index, "subtitle index", 'i').
@@ -123,16 +133,23 @@ int main(int argc, char **argv) {
       add_option("tesseract-data", tesseract_data_path, "path to tesseract data (Default: TESSDATA_PREFIX env variable or default installed tessdata directory)").
       add_option("blacklist", blacklist, "Character blacklist to improve the OCR (e.g. \"|\\/`_~<>\")").
       add_option("y-threshold", y_threshold, "Y (luminance) threshold below which colors treated as black (Default: 0)").
-      add_option("min-width", min_width, "Minimum width in pixels to consider a subpicture for OCR (Default: 9)").
-      add_option("min-height", min_height, "Minimum height in pixels to consider a subpicture for OCR (Default: 1)").
+      add_option("min-width", min_width, "Minimum width in pixels to consider a subpicture for OCR").
+      add_option("min-height", min_height, "Minimum height in pixels to consider a subpicture for OCR").
       add_unnamed(subname, "subname", "name of the subtitle files WITHOUT .idx/.sub ending! (REQUIRED)");
-    if(not opts.parse_cmd(argc, argv) or subname.empty()) {
+    if(not opts.parse_cmd(argc, argv) || subname.empty()) {
+      cerr << "ERROR: No argument/subtitles given.\n";
+      return 1;
+    }
+    if (min_width < 8 || min_height < 8 || min_width > 720 || min_height > 576) {
+      cerr << "ERROR: Invalid min_width/min_height. May not exceed 720x576 or less than 8, got min_width "
+	   << min_width <<", min_height " << min_height << '\n';
       return 1;
     }
   }
 
   // Init the mplayer part
   verbose = verb; // mplayer verbose level
+  if (vverb) verbose = 3;
   mp_msg_init();
 
   // Set Y threshold from command-line arg only if given
@@ -145,6 +162,8 @@ int main(int argc, char **argv) {
   vob_t vob = vobsub_open(subname.c_str(), ifo_file.empty() ? 0x0 : ifo_file.c_str(), 1, y_threshold, &spu);
   if(not vob or vobsub_get_indexes_count(vob) == 0) {
     cerr << "Couldn't open VobSub files '" << subname << ".idx/.sub'\n";
+    if (vob) vobsub_close(vob);
+    if (spu) spudec_free(spu);
     return 1;
   }
 
@@ -162,6 +181,8 @@ int main(int argc, char **argv) {
 
   if(not lang.empty() and index >= 0) {
     cerr << "Setting both lang and index not supported.\n";
+    spudec_free(spu);
+    vobsub_close(vob);
     return 1;
   }
 
@@ -184,6 +205,10 @@ int main(int argc, char **argv) {
       if(static_cast<unsigned>(index) >= vobsub_get_indexes_count(vob)) {
         cerr << "Index argument out of range: " << index << " ("
              << vobsub_get_indexes_count(vob) << ")\n";
+	if ((vob) != NULL)
+	free(vob);
+	if ((spu) != NULL)
+	free(spu);
         return 1;
       }
       vobsub_id = index;
@@ -202,30 +227,38 @@ int main(int argc, char **argv) {
 
   // Init Tesseract
   char const *tess_path = getenv("TESSDATA_PREFIX");
-  if (tesseract_data_path != "")
+  if (tesseract_data_path != "") {
     tess_path = tesseract_data_path.c_str();
+  } // todo: check for error.
 
-#ifdef CONFIG_TESSERACT_NAMESPACE
-  TessBaseAPI tess_base_api;
+#ifndef _OLD_API_
   if(tess_base_api.Init(tess_path, tess_lang) == -1) {
     cerr << "Failed to initialize tesseract (OCR).\n";
+    spudec_free(spu);
+    vobsub_close(vob);
     return 1;
   }
-  if(not blacklist.empty()) {
+  if(!blacklist.empty()) {
     tess_base_api.SetVariable("tessedit_char_blacklist", blacklist.c_str());
+  } else {
+    tess_base_api.SetVariable("tessedit_char_blacklist", "|");
   }
 #else
-  TessBaseAPI::SimpleInit(tess_path, tess_lang, false); // TODO params
-  if(not blacklist.empty()) {
-    TessBaseAPI::SetVariable("tessedit_char_blacklist", blacklist.c_str());
-  }
+  TessBaseAPI::SimpleInit(tess_path, tess_lang, false); // evil workaround for old systems, only fires on __cplusplus < 201103L
+    if(!blacklist.empty()) {
+      TessBaseAPI::SetVariable("tessedit_char_blacklist", blacklist.c_str());
+    } else {
+      TessBaseAPI::SetVariable("tessedit_char_blacklist", "\\|");
+    }
+    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0");
+    TessBaseAPI::SetVariable("tessedit_flip_0O", "0");
 #endif
 
   // Open srt output file
   string const srt_filename = subname + ".srt";
   FILE *srtout = fopen(srt_filename.c_str(), "w");
   if(not srtout) {
-    perror("could not open .srt file");
+    perror("could not open .srt file.");
     return 1;
   }
 
@@ -236,15 +269,16 @@ int main(int argc, char **argv) {
   int64_t last_start_pts = 0;
   unsigned sub_counter = 1;
   vector<sub_text_t> conv_subs;
-  conv_subs.reserve(200); // TODO better estimate
+  conv_subs.reserve(200); // TODO better estimate (text could be truncated if this buffer is too small)
   while( (len = vobsub_get_next_packet(vob, &packet, &timestamp)) > 0) {
     if(timestamp >= 0) {
       spudec_assemble(spu, reinterpret_cast<unsigned char*>(packet), len, timestamp);
       spudec_heartbeat(spu, timestamp);
       unsigned char const *image;
       size_t image_size;
-      unsigned width, height, stride, start_pts, end_pts;
-      spudec_get_data(spu, &image, &image_size, &width, &height, &stride, &start_pts, &end_pts);
+      unsigned width, height, stride, start_pts, end_pts, start_col, start_row;
+      spudec_get_data(spu, &image, &image_size, &width, &height, &stride,
+		      &start_pts, &end_pts, &start_col, &start_row);
 
       // skip this packet if it is another packet of a subtitle that
       // was decoded from multiple mpeg packets.
@@ -253,13 +287,13 @@ int main(int argc, char **argv) {
       }
       last_start_pts = start_pts;
 
-      if(width < (uint32_t)min_width || height < (uint32_t)min_height) {
+      if(width < (unsigned)min_width || height < (unsigned)min_height) {
         cerr << "WARNING: Image too small " << sub_counter << ", size: " << image_size << " bytes, "
              << width << "x" << height << " pixels, expected at least " << min_width << "x" << min_height << "\n";
         continue;
       }
 
-      if(verbose > 0 and static_cast<unsigned>(timestamp) != start_pts) {
+      if((verbose || vverb) and static_cast<unsigned>(timestamp) != start_pts) {
         cerr << sub_counter << ": time stamp from .idx (" << timestamp
              << ") doesn't match time stamp from .sub ("
              << start_pts << ")\n";
@@ -268,8 +302,8 @@ int main(int argc, char **argv) {
       if(dump_images) {
         dump_pgm(subname, sub_counter, width, height, stride, image, image_size);
       }
-
-#ifdef CONFIG_TESSERACT_NAMESPACE
+      
+#ifndef _OLD_API_
       char *text = tess_base_api.TesseractRect(image, 1, stride, 0, 0, width, height);
 #else
       char *text = TessBaseAPI::TesseractRect(image, 1, stride, 0, 0, width, height);
@@ -291,32 +325,58 @@ int main(int argc, char **argv) {
       if(verb) {
         cout << sub_counter << " Text: " << text << endl;
       }
+
       conv_subs.push_back(sub_text_t(start_pts, end_pts, text));
+      if (verbose && vverb) {
+      cerr << "DEBUG: bbox:\nstart_col: " << start_col << ", start_row: " << start_row
+	   << "\nend_col: " << (start_col + width - 1) << ", end_row: " << (start_row + height - 1) << '\n';
+      }
       ++sub_counter;
     }
   }
 
-  // write the file, fixing end_pts when needed (unsure about UINT32_MAX. will investigate further.)
+  // write the file, fixing end_pts when needed
   for(unsigned i = 0; i < conv_subs.size(); ++i) {
-    if(conv_subs[i].end_pts == UINT32_MAX && i+1 < conv_subs.size())
+    if(conv_subs[i].end_pts == UINT_MAX && i+1 < conv_subs.size())
       conv_subs[i].end_pts = conv_subs[i+1].start_pts;
 
     fprintf(srtout, "%u\n%s --> %s\n%s\n\n", i+1, pts2srt(conv_subs[i].start_pts).c_str(),
             pts2srt(conv_subs[i].end_pts).c_str(), conv_subs[i].text);
 
-    delete[]conv_subs[i].text;
-    conv_subs[i].text = 0x0;
+   delete[]conv_subs[i].text;
+   // testing without this.    conv_subs[i].text = 0x0;
   }
 
-  if (tess_path == NULL) tess_path = "default tessdata directory.";
-  string tessver = TESSERACT_VERSION_STR;
-#ifdef CONFIG_TESSERACT_NAMESPACE
-  tess_base_api.End();
+  string tessver = "?";
+#ifndef _OLD_API_
+  const char* get_tessdatapath;
+  get_tessdatapath = tess_base_api.GetDatapath();
+  if (tess_path == NULL) tess_path = get_tessdatapath;
+  tessver = TESSERACT_VERSION_STR;
 #else
-  TessBaseAPI::End();
+  tessver = "err: no version info. Likely Tesseract 2";
 #endif
-  fclose(srtout);
-  cout << "Wrote Subtitles to '" << srt_filename << " using Tesseract " << tessver << " with trained data located at: " << tess_path << '\n';
-  vobsub_close(vob);
-  spudec_free(spu);
+
+  if (srtout != NULL) {
+    fclose(srtout);
+
+#ifndef _OLD_API_
+    cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with trained data located at: " << tess_path << endl;
+#else
+    if (tess_path == NULL)
+      tess_path = "unknown. Tesseract 2 has no internal version information in its API.\n";
+    cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with trained data located at: " << tess_path << endl;
+#endif
+#ifndef _OLD_API_
+    tess_base_api.End();
+#else
+    TessBaseAPI::End();
+#endif
+  } else {
+    cerr << "Failed to write SRT.\n";
+  }
+  cout << "Done.\n";
+  if (vob != NULL) vobsub_close(vob);
+  if (spu != NULL) spudec_free(spu);
+  mp_msg_uninit();
 }

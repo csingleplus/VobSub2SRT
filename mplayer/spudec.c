@@ -1480,8 +1480,9 @@ void spudec_set_paletted(void *this, const uint8_t *pal_img, int pal_stride,
 }
 
 // R: added to extract data
-void spudec_get_data(void *this, const unsigned char **image, size_t *image_size, unsigned *width, unsigned *height,
-                     unsigned *stride, unsigned *start_pts, unsigned *end_pts)
+void spudec_get_data(void *this, const unsigned char **image, size_t *image_size, unsigned *width,
+		     unsigned *height, unsigned *stride, unsigned *start_pts, unsigned *end_pts,
+		     unsigned *start_col, unsigned *start_row)
 {
   spudec_handle_t *spu = this;
   *image = spu->image;
@@ -1491,4 +1492,6 @@ void spudec_get_data(void *this, const unsigned char **image, size_t *image_size
   *stride = spu->stride;
   *start_pts = spu->start_pts;
   *end_pts = spu->end_pts;
+  *start_col = spu->start_col; // bbox info - Chris
+  *start_row = spu->start_row;
 }

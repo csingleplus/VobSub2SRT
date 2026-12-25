@@ -33,12 +33,12 @@
 #include <sys/types.h>
 
 //#include "config.h"
-#define CONFIG_UNRAR_EXEC 1 // moved from config.h
+//#define CONFIG_UNRAR_EXEC 1 // unsafe execs not recommended. -Chris
 //#include "mpcommon.h"
 #include "vobsub.h"
 #include "spudec.h"
 #include "mp_msg.h"
-#include "unrar_exec.h"
+//#include "unrar_exec.h"
 
 // Record the original -vobsubid set by commandline, since vobsub_id will be
 // overridden if slang match any of vobsub streams.
@@ -272,6 +272,7 @@ static ssize_t vobsub_getline(char **lineptr, size_t *n, rar_stream_t *stream)
     if (res == 0)
         return -1;
     (*lineptr)[res] = 0;
+    free(*lineptr);
     return res;
 }
 
@@ -525,6 +526,8 @@ static void packet_queue_construct(packet_queue_t *queue)
 
 static void packet_queue_destroy(packet_queue_t *queue)
 {
+    if (queue->id)
+	free(queue->id); // this was leaking - Chris
     if (queue->packets) {
         while (queue->packets_size--)
             packet_destroy(queue->packets + queue->packets_size);
@@ -634,14 +637,17 @@ static int vobsub_ensure_spu_stream(vobsub_t *vob, unsigned int index)
 static int vobsub_add_id(vobsub_t *vob, const char *id, size_t idlen,
                          const unsigned int index)
 {
-    if (vobsub_ensure_spu_stream(vob, index) < 0)
+    if (vobsub_ensure_spu_stream(vob, index) < 0) {
+	if (vob) vobsub_close(vob); // perhaps paranoid, but safety. - Chris
         return -1;
+    }
     if (id && idlen) {
         if (vob->spu_streams[index].id)
             free(vob->spu_streams[index].id);
         vob->spu_streams[index].id = malloc(idlen + 1);
         if (vob->spu_streams[index].id == NULL) {
             mp_msg(MSGT_VOBSUB, MSGL_FATAL, "vobsub_add_id: malloc failure");
+	    vobsub_close(vob); // - Chris
             return -1;
         }
         vob->spu_streams[index].id[idlen] = 0;
@@ -698,6 +704,7 @@ static int vobsub_parse_id(vobsub_t *vob, const char *line)
         ++q;
     if (!isdigit(*q))
         return -1;
+    line = NULL; // is this wrong? - Chris
     return vobsub_add_id(vob, p, idlen, atoi(q));
 }
 
@@ -870,7 +877,7 @@ static int vobsub_parse_one_line(vobsub_t *vob, rar_stream_t *fd,
             mp_msg(MSGT_VOBSUB, MSGL_ERR,  "ERROR in %s", line);
         break;
     } while (1);
-    if (line)
+    if (line != NULL)
       free(line);
     return res;
 }
@@ -983,7 +990,7 @@ void *vobsub_open(const char *const name, const char *const ifo,
             } else {
                 while (vobsub_parse_one_line(vob, fd, &extradata, &extradata_len) >= 0)
                     /* NOOP */ ;
-                rar_close(fd);
+		//                rar_close(fd);
             }
             if (spu)
                 *spu = spudec_new_scaled(vob->palette, vob->orig_frame_width, vob->orig_frame_height, extradata, extradata_len, y_threshold);
