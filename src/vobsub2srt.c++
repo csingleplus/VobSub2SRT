@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
       add_option("min-height", min_height, "Minimum height in pixels to consider a subpicture for OCR").
       add_unnamed(subname, "subname", "name of the subtitle files WITHOUT .idx/.sub ending! (REQUIRED)");
     if(not opts.parse_cmd(argc, argv) || subname.empty()) {
-      cerr << "ERROR: No argument/subtitles given.\n";
+      cerr << "ERROR: Invalid arguments/no subtitles given.\n";
       return 1;
     }
     if (min_width < 8 || min_height < 8 || min_width > 720 || min_height > 576) {

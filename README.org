@@ -10,14 +10,19 @@ GPL2+ licensed.
 
 The quality of the OCR depends on the text in the subtitles. Currently the code
 does not use any preprocessing. Use the latest version for better results.
-You can try adjusting =--min-width= and =--min-height=, or =--y-threshold=.
+You can try adjusting =--min-width= and =--min-height= (valid range 8-720 /
+8-576), or =--y-threshold=.
 The =--blacklist= option can be useful in some cases too. Otherwise correct
 mistakes in the =.srt= files with a text editor or a subtitle editor.
 
 * Tested with:
-- Debian GNU/Linux 5 "Lenny" (fully updated final point release)
-- Debian GNU/Linux 6.0.10 "Squeeze"
+- Debian 6.0.10 "Squeeze" (Tesseract 2.04)
+- Debian 5.0.10 "Lenny" (Tesseract 2.03, which segfaults on two sequential hyphens)
 - Fedora 33
+
+Note: Debian 5 "Lenny" is not fully supported. Its Tesseract 2.03 has an upstream
+crash in the DAWG code that vobsub2srt cannot work around (fixed in 2.04).
+Isn't that ruff?
 
 See [[https://github.com/csingleplus/VobSub2SRT][csingleplus]]'s master branch for:
 - Arch Linux
@@ -27,11 +32,17 @@ See [[https://github.com/csingleplus/VobSub2SRT][csingleplus]]'s master branch f
 
 
 * Building
-You will need Tesseract, CMake 3.10+ and GCC 4.3+ to build it, as well as a few imaging libraries.
-On a Debian-based system you can install the dependencies with:
+You will need Tesseract, CMake 2.6.0  (or later with `./configure -DCMAKE_POLICY_MINIMUM_VERSION=3.5`)
+and GCC 4.3+ to build it, as well as a few imaging libraries.
+On a modern Debian-based system you can install the dependencies with:
 
 #+BEGIN_EXAMPLE
   sudo apt-get install libtesseract-dev build-essential cmake pkg-config
+#+END_EXAMPLE
+
+With Debian 5, 6 or a toolchain from ~2009:
+#+BEGIN_EXAMPLE
+  sudo apt-get install tesseract-ocr-dev build-essential cmake pkg-config
 #+END_EXAMPLE
 
 You should also install the tesseract data for the languages you want to use!
@@ -40,7 +51,8 @@ You should also install the tesseract data for the languages you want to use!
  sudo apt-get install tesseract-ocr-deu tesseract-ocr-nor tesseract-ocr-fra
 #+END_EXAMPLE
 
-Note that the support for tesseract below version 2.4 is deprecated and may not work.
+Note that Tesseract below 2.04 may not work: 2.03 has a known crash (see
+"Tested with" above).
 
 #+BEGIN_EXAMPLE
   ./configure
