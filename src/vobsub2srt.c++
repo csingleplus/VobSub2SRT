@@ -186,8 +186,9 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  // default english
-  char const *tess_lang = tess_lang_user.empty() ? "eng" : tess_lang_user.c_str();
+  // language setup
+  char const *tess_lang = nullptr;
+  if (!tess_lang_user.empty()) tess_lang = tess_lang_user.c_str();
   if(not lang.empty()) {
     if(vobsub_set_from_lang(vob, lang.c_str()) < 0) {
       cerr << "No matching language for '" << lang << "' found! (Trying to use default)\n";
