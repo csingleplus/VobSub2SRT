@@ -250,8 +250,8 @@ int main(int argc, char **argv) {
     } else {
       TessBaseAPI::SetVariable("tessedit_char_blacklist", "|");
     }
-    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0"); // SIGABRT unless these three are on for Tesseract 2.
-								// Still happens on Debian 5 (Tesseract 2.03 with a segfault).
+    TessBaseAPI::SetVariable("tessedit_fix_fuzzy_spaces", "0"); // SIGABRT/SEGV unless these three are on for Tesseract 2.04
+								// Still happens on Tesseract 2.03 occasionally.
     TessBaseAPI::SetVariable("tessedit_flip_0O", "0");
     TessBaseAPI::SetVariable("unlv_tilde_crunching", "0");
 #endif
