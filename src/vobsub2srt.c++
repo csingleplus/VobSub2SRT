@@ -27,7 +27,7 @@ extern "C" {
 
 // Tesseract OCR
 #include "tesseract/baseapi.h"
-#if __cplusplus >= 201103L
+#ifdef CONFIG_TESSERACT_NAMESPACE
 #include "tesseract/version.h"
 #else
 #define _OLD_API_
@@ -245,7 +245,7 @@ int main(int argc, char **argv) {
     tess_base_api.SetVariable("tessedit_char_blacklist", "|"); // pipes don't belong in stdout nor is it a letter
   }
 #else
-  TessBaseAPI::SimpleInit(tess_path, tess_lang, false); // evil workaround for old systems, only fires on __cplusplus < 201103L
+  TessBaseAPI::SimpleInit(tess_path, tess_lang, false); // evil workaround for old systems, only fires on Tesseract 2.0x or lower
     if(!blacklist.empty()) {
       TessBaseAPI::SetVariable("tessedit_char_blacklist", blacklist.c_str());
     } else {
