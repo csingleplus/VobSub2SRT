@@ -187,7 +187,8 @@ int main(int argc, char **argv) {
   }
 
   // language setup
-  char const *tess_lang = nullptr;
+  char const *tess_lang = "eng"; /* should autodetect unless no langs installed or tessdata path unset */
+  /* old C++ doesn't have nullptr, so populate it. */
   if (!tess_lang_user.empty()) tess_lang = tess_lang_user.c_str();
   if(not lang.empty()) {
     if(vobsub_set_from_lang(vob, lang.c_str()) < 0) {
@@ -347,16 +348,16 @@ int main(int argc, char **argv) {
             pts2srt(conv_subs[i].end_pts).c_str(), conv_subs[i].text);
 
    delete[]conv_subs[i].text;
-   // conv_subs[i].text = 0x0; (without appears to speed things up, actually.)
+   // conv_subs[i].text = 0x0; (without this appears to speed things up)
   }
 
-  string tessver = "?";
+  string tessver = "unknown.";
 #ifndef _OLD_API_
-  const char* get_tessdatapath;
-  get_tessdatapath = tess_base_api.GetDatapath();
+  const char* get_datapath = tess_base_api.GetDatapath();
   if (tess_path == NULL) tess_path = get_tessdatapath;
   tessver = TESSERACT_VERSION_STR;
 #else
+  get_tessdatapath = TessBaseAPI::GetDatapath();
   tessver = "err: no version info. Likely Tesseract 2";
 #endif
 
@@ -370,6 +371,7 @@ int main(int argc, char **argv) {
       tess_path = "unknown. Tesseract 2 has no internal version information in its API.\n";
     cout << "Wrote Subtitles to '" << srt_filename << "' using Tesseract " << tessver << " with data located at: " << tess_path << endl;
 #endif
+
 #ifndef _OLD_API_
     tess_base_api.End();
 #else
