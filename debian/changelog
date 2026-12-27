@@ -1,4 +1,4 @@
-vobsub2srt (0.0ubuntu1~1.gbpdb8f2d) UNRELEASED; urgency=low
+vobsub2srt (0.0ubuntu1~1.gbpdb8f2d) UNRELEASED; urgency=medium
 
   ** SNAPSHOT build @db8f2d14276aba886292eb13d48ac05ef1f34bcf **
 
@@ -80,7 +80,39 @@ vobsub2srt (0.0ubuntu1~1.gbpdb8f2d) UNRELEASED; urgency=low
   * build: apparently tesseract on Ubuntu 11.10 uses threads. CMake now links thread libraries.
   * build: prepared for UploadPPA.cmake
 
- -- Rüdiger Sonderfeld <ruediger@c-plusplus.de>  Wed, 16 Nov 2011 01:16:16 +0100
+  [ Chris Schutz ]
+  * add <climits> for UINT_MAX
+  * revert cmake version
+  * Update README.org
+  * Update README.org
+  * Update README.org
+  * Update README.org
+  * Fixed build-breaking typo on line 22
+  * Update README.org
+  * Update README.org
+  * Update README.org
+  * Revise OCR instructions and update repository links
+  * Fix up legacy branch enough to work again
+  * vobsub2srt.c++: fix possible tessdata_prefix ignorance.
+  * Update README.org for correctness and clarity.
+  * Christmas rollup. vobsub.c/spudec.c leaks closed, mp_msg updated, Debian 5/6 tested.
+  * vobsub.c fix: forgot one commented out fclose due to me was leaking.
+  * vobsub2srt.c++: remove forward slash from default blacklist. pipes only.
+  * vobsub.c: I created another leak while fixing them, now closed with a valgrind run succeeding,
+  * vobsub2srt.c++: Fix GCC warnings
+  * vobsub2srt.c++: note: Debian 5 with Tesseract 2.03 still segfaults occasionally. 6 (2.04) is clear.
+  * vobsub2srt.c++: update note about Tesseract 2.03 segfault.
+  * vobsub2srt.c++: proper default Tesseract language selection
+  * Docs and completions.sh update, and a tiny vobsub2srt.c++ change.
+  * Change cmake_minimum_required to 2.6.0 - 4.3.4
+  * Switch back to using CMake's found Tesseract namespace and warn about Tesseract 2.03
+  * vobsub2srt.c++: fix assumption about old C++, small code cleanup.
+  * vobsub2srt.c++: warn on blank subtitles properly. Tess2 doesn't have GetDatapath, removed.
+  * vobsub2srt.c++: fix signedness mismatch in last_start_pts
+  * CMakeLists.txt:actually read the cmake manpages for valid variables, and remove -march & -mtune
+  * debian/copyright: Update to DEP-5 and for 2026
+
+ -- Chris Schutz <chris.ogloff@gmail.com>  Sun, 27 Dec 2026 14:23:10 -0700
 
 vobsub2srt (0.0) oneiric; urgency=low
 

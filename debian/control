@@ -1,0 +1,22 @@
+Source: vobsub2srt
+Section: video
+Priority: optional
+Maintainer: Chris Schutz <chris.ogloff@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+	       cmake,
+	       gcc (>= 4.3),
+	       g++ (>= 4.3),
+               pkgconf,
+               libtesseract-dev,
+               libleptonica-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/csingleplus/VobSub2SRT
+Rules-Requires-Root: no
+
+Package: vobsub2srt
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: tesseract-ocr-eng
+Description: convert VobSub (.idx/.sub) subtitles to SRT text subtitles
+ VobSub2SRT extracts DVD bitmap subtitles (VobSub .idx/.sub format)
+ and converts them to SRT text subtitles using Tesseract OCR.
