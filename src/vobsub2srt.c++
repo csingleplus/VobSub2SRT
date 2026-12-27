@@ -270,7 +270,7 @@ int main(int argc, char **argv) {
   void *packet;
   int timestamp; // pts100
   int len;
-  int last_start_pts = 0;
+  unsigned int last_start_pts = 0;
   unsigned sub_counter = 1;
   vector<sub_text_t> conv_subs;
   conv_subs.reserve(200); // TODO better estimate (text could be truncated if this buffer is too small)
