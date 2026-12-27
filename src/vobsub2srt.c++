@@ -149,7 +149,7 @@ int main(int argc, char **argv) {
 
   // Init the mplayer part
   verbose = verb; // mplayer verbose level
-  if (vverb) verbose = 3;
+  if (vverb) verbose = 3; // MSGT_DBG3 level verbosity. useful terminal spam
   mp_msg_init();
 
   // Set Y threshold from command-line arg only if given
@@ -287,17 +287,24 @@ int main(int argc, char **argv) {
       // skip this packet if it is another packet of a subtitle that
       // was decoded from multiple mpeg packets.
       if (start_pts == last_start_pts) {
+	if (verb || vverb) cerr << "WARNING: possible skipped dialogue at line " << sub_counter << "\n";
         continue;
       }
       last_start_pts = start_pts;
 
       if(width < (unsigned)min_width || height < (unsigned)min_height) {
-        cerr << "WARNING: Image too small " << sub_counter << ", size: " << image_size << " bytes, "
-             << width << "x" << height << " pixels, expected at least " << min_width << "x" << min_height << "\n";
-        continue;
+	if(width == 8 && height == 7) {
+	  cerr << "Blank (clear screen indicator) subtitle skipped at line "
+	       << sub_counter << ".\n";
+	  continue;
+	} else {
+	  cerr << "WARNING: Image too small " << sub_counter << ", size: " << image_size << " bytes, "
+	       << width << "x" << height << " pixels, expected at least " << min_width << "x" << min_height << "\n";
+	  continue;
+	}
       }
 
-      if((verbose || vverb) and static_cast<unsigned>(timestamp) != start_pts) {
+      if((verb || vverb) and static_cast<unsigned>(timestamp) != start_pts) {
         cerr << sub_counter << ": time stamp from .idx (" << timestamp
              << ") doesn't match time stamp from .sub ("
              << start_pts << ")\n";
@@ -326,7 +333,7 @@ int main(int argc, char **argv) {
               text[size] = '\0';
           }
       }
-      if(verb) {
+      if(verb || vverb) {
         cout << sub_counter << " Text: " << text << endl;
       }
 
@@ -351,13 +358,12 @@ int main(int argc, char **argv) {
    // conv_subs[i].text = 0x0; (without this appears to speed things up)
   }
 
-  string tessver = "unknown.";
+  string tessver = "?";
 #ifndef _OLD_API_
   const char* get_datapath = tess_base_api.GetDatapath();
-  if (tess_path == NULL) tess_path = get_tessdatapath;
+  if (tess_path == NULL) tess_path = get_datapath;
   tessver = TESSERACT_VERSION_STR;
 #else
-  get_tessdatapath = TessBaseAPI::GetDatapath();
   tessver = "err: no version info. Likely Tesseract 2";
 #endif
 
