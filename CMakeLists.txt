@@ -53,19 +53,20 @@ include(CheckCXXCompilerFlag)
 include(CheckCXXSourceCompiles)
 include(CheckCXXSourceRuns)
 
-if(CMAKE_POLICY_MINIMUM_VERSION=2.6.0)
-set(CMAKE_C_FLAGS "-std=gnu99")
-set(CMAKE_CXX_FLAGS "-ansi -pedantic -Wall -Wextra -Wno-long-long -std=gnu++98")
-elseif(CMAKE_POLICY_MINIMUM_VERSION>=3.5)
-set(CMAKE_C_FLAGS="-std=gnu11")
-set(CMAKE_CXX_FLAGS="-pedantic -Wall -Wextra -Wno-long-long -std=gnu++11")
+set(CMAKE_C_FLAGS="-std=gnu99")
+set(CMAKE_CXX_FLAGS="-pedantic -Wall -Wextra -Wno-long-long -std=gnu++98")
+
+if(NOT CMAKE_VERSION VERSION_LESS 3.0.0)
+set(CMAKE_C_FLAGS "-std=gnu11")
+set(CMAKE_CXX_FLAGS "-ansi -pedantic -Wall -Wextra -Wno-long-long -std=gnu++11")
 endif()
 
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 -mtune=native -march=native -DNDEBUG -fomit-frame-pointer -ffast-math") # TODO -Ofast GCC 4.6
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG -fomit-frame-pointer -ffast-math") # TODO -Ofast GCC 4.6
 set(CMAKE_C_FLAGS_RELEASE ${CMAKE_CXX_FLAGS_RELEASE})
 set(CMAKE_CXX_FLAGS_DEBUG "-g3 -DDEBUG")
 set(CMAKE_C_FLAGS_DEBUG ${CMAKE_CXX_FLAGS_DEBUG})
 # TODO RelWithDebInfo MinSizeRel? maybe move -march=native -ffast-math etc. to a different build type
+# This, soon. - Chris
 
 find_package(Threads)
 find_package(Tesseract)
