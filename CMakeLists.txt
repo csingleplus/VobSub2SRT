@@ -55,10 +55,10 @@ include(CheckCXXSourceRuns)
 
 if(CMAKE_MAJOR_VERSION GREATER 2)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu11")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pedantic -Wall -Wextra -Wno-long-long -std=gnu++11")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pedantic -Wall -Wextra -std=gnu++11")
 else()
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu99")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pedantic -Wall -Wextra -Wno-long-long -std=gnu++98")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pedantic -Wall -Wextra -std=gnu++98")
 endif()
 
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS} -O3 -DNDEBUG -fomit-frame-pointer -ffast-math")
@@ -66,11 +66,16 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS} -O3 -DNDEBUG -fomit-frame-pointe
 set(CMAKE_C_FLAGS_RELEASE ${CMAKE_C_FLAGS_RELEASE})
 set(CMAKE_CXX_FLAGS_DEBUG "-g3 -DDEBUG")
 set(CMAKE_C_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
-# TODO RelWithDebInfo MinSizeRel? maybe move -march=native -ffast-math etc. to a different build type
+# TODO RelWithDebInfo MinSizeRel? maybe move -march=native. to a different build type
 # This, soon. - Chris
 
 find_package(Threads)
 find_package(Tesseract)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Dev")
+set(CMAKE_C_FLAGS "-g3 -DDEBUG -Wall -Wextra -fsanitize=address,leak,undefined -std=gnu23")
+set(CMAKE_CXX_FLAGS "-g3 -DDEBUG -Wall -Wextra -fsanitize=address,leak,undefined -std=gnu++26")
+endif()
 
 add_subdirectory(mplayer)
 add_subdirectory(src)
