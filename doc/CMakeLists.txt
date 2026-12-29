@@ -17,7 +17,7 @@ else()
     MAIN_DEPENDENCY vobsub2srt.1
     WORKING_DIRECTORY "${vobsub2srt_SOURCE_DIR}/doc")
 
-  add_custom_target(documentation ALL
+  add_custom_target(docs ALL
     DEPENDS ${CMAKE_BINARY_DIR}/doc/vobsub2srt.1.gz)
 
   install(FILES ${CMAKE_BINARY_DIR}/doc/vobsub2srt.1.gz DESTINATION ${INSTALL_MAN_DIR})
@@ -44,5 +44,5 @@ if(BASH_COMPLETION_PATH)
   message(STATUS "Bash completion path: ${BASH_COMPLETION_PATH}")
   install(FILES completion.sh DESTINATION ${BASH_COMPLETION_PATH} RENAME vobsub2srt)
 else()
-  message(STATUS "Bash completions not installed (set -DBASH_COMPLETION_PATH)")
+  message(STATUS "Bash completions not installed (set BASH_COMPLETION_PATH=completions-path before running make)")
 endif()

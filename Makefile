@@ -1,25 +1,32 @@
-.PHONY: all clean distclean install uninstall package dput documentation
+CMAKE ?= cmake
+.PHONY: all clean configure distclean install uninstall package deb-pkg dput docs build
 
-all: build
-	$(MAKE) -C build
+all: configure build
 
-clean: build
+clean:
 	$(MAKE) -C build clean
+
+configure:
+	@mkdir -p build
+	cd build && $(CMAKE) ..
 
 distclean:
 	rm -rf build/
 
-documentation: build
-	$(MAKE) -C build documentation
+docs:
+	$(MAKE) -C build docs
 
-install: build
+install:
 	$(MAKE) -C build install
 
-uninstall: build
+uninstall:
 	$(MAKE) -C build uninstall
 
-package: build
+package: configure build
 	$(MAKE) -C build package
+
+deb-pkg:
+	@dpkg-buildpackage -us -uc
 
 dput:
 	@if [ -d build/Debian ]; then \
@@ -30,5 +37,4 @@ dput:
 	fi
 
 build:
-	@echo "Please run ./configure (with appropriate parameters)!"
-	@exit 1
+	$(MAKE) -C build
