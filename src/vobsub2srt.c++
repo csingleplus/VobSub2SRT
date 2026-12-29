@@ -287,7 +287,6 @@ int main(int argc, char **argv) {
       // skip this packet if it is another packet of a subtitle that
       // was decoded from multiple mpeg packets.
       if (start_pts == last_start_pts) {
-	if (verb || vverb) cerr << "WARNING: possible skipped dialogue at line " << sub_counter << "\n";
         continue;
       }
       last_start_pts = start_pts;
