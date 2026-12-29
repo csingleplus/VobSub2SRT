@@ -53,7 +53,7 @@ check_cxx_source_compiles(
 if(TESSERACT_NAMESPACE)
   add_definitions("-DCONFIG_TESSERACT_NAMESPACE")
 else()
-  message(WARNING "You are using an old Tesseract version. Support for Tesseract 2 is deprecated and may cause crashes with Tesseract 2.03 or below!")
+  message(WARNING " Support for Tesseract 2 is deprecated and may cause crashes with Tesseract 2.03 or below!")
 endif()
 list(REMOVE_ITEM CMAKE_REQUIRED_INCLUDES ${Tesseract_INCLUDE_DIR})
 
