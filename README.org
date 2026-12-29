@@ -42,7 +42,7 @@ On a modern Debian-based system you can install the dependencies with:
 
 With Debian 5, 6 or a toolchain from ~2009:
 #+BEGIN_EXAMPLE
-  sudo apt-get install tesseract-ocr-dev build-essential cmake pkg-config
+  sudo apt-get install tesseract-ocr-dev build-essential cmake pkg-config libtiff-dev
 #+END_EXAMPLE
 
 You should also install the tesseract data for the languages you want to use!
@@ -98,12 +98,16 @@ you can install the =vobsub2srt= package:
 #+END_EXAMPLE
 
 *** .deb (Debian/Ubuntu)
-You can build a *.deb package (Debian and its derivatives) with =make package=.  The package
-is created in the =build= directory.
+You can build a *.deb package (Debian and its derivatives) with =make deb-pkg=.  The package
+is created in the =build= directory. It is not required to run =./configure= for this
+step, only that you have debhelper installed. The resulting .deb will install VobSub2SRT to
+=/usr/bin/vobsub2srt= with =sudo apt-get install path-to-your-created.deb=
+
+You can install debhelper with =sudo apt-get install debhelper= to create the deb-pkg.
 
 You can also create a source package and upload it to your own PPA by using the
 =UploadPPA.cmake=. But this is only recommended for people experienced with
-cmake and creating Debian packages.
+cmake and creating Debian packages. (deprecated, recommend using =make deb-pkg=)
 
 ** NOTE: Homebrew and ebuilds are currently unsupported.
 
@@ -118,24 +122,26 @@ be installed by using the following commands:
 
 ** Gentoo ebuild
 An [[http://en.wikipedia.org/wiki/Ebuild][ebuild]] for Gentoo Linux is also available.  You can make it available to
-emerge with the following steps
+emerge with the following steps (broken, fix coming soon - Chris)
 
 #+BEGIN_EXAMPLE
   sudo mkdir -p /usr/local/portage/media-video/vobsub2srt/
   wget https://github.com/csingleplus/VobSub2SRT/raw/legacy/packaging/vobsub2srt-9999.ebuild
   sudo mv vobsub2srt-9999.ebuild /usr/local/portage/media-video/vobsub2srt/
   cd /usr/local/portage/media-video/vobsub2srt/
-  sudo ebuild vobsub2srt-999.ebuild digest
+  sudo ebuild vobsub2srt-9999.ebuild digest
 #+END_EXAMPLE
 
 You should be able to install vobsub2srt with =emerge vobsub2srt= now.  If you
 want to use a newer version (3+) of tesseract you have to use layman.
 See [[https://github.com/ruediger/VobSub2SRT/issues/13][#13]] for details.
+
 ** Arch AUR
 There also exist a [[https://wiki.archlinux.org/index.php/PKGBUILD][PKGBUILD]] file for Arch Linux in AUR:
 https://aur.archlinux.org/packages/vobsub2srt-git
+
 * Usage
-vobsub2srt converts subtitles in VobSub (=.idx= / =.sub=) format into subtitles
+vobsub2srt converts subtitles in VobSub (=.idx=/=.sub=) format into subtitles
 in =.srt= format.  VobSub subtitles consist of two or three files called
 =Filename.idx=, =Filename.sub= and optional =Filename.ifo=. To convert subtitles
 simply call
@@ -178,8 +184,8 @@ it works in VLC (use "Add Subtitle File..." under the "Subtitles" menu with your
 For bug reports please run =vobsub2srt --verbose <Filename> 2>&1= and copy and paste
 the first ~25 lines where the error shows up to the bug report. In the case of a
 crash, please run =gdb --args <location of vobsub2srt binary> <Filename>= and
-type "start", then "continue". When it crashes, copy and paste the GDB output to
-your report and include the git commit hash of VobSub2SRT that you're running.
+type "start", then "continue". When it crashes, type "bt full", copy and
+paste the GDB output to your report and include the git commit hash of VobSub2SRT that you're running.
 
 * Contributors
 Most code is from the MPlayer project.
@@ -198,3 +204,7 @@ Most code is from the MPlayer project.
 - Filirom1 fixed a minor issue (4ed58c2, #49)
 * To Do
 - implement preprocessing (first step scaling. Code available in =spudec.c=)
+
+* GPG key:
+
+AA9A619EF4E3705D9CB989664CB809E38912ACA8 <chris.ogloff@gmail.com>
